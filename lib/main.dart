@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:horariosmovil/screens/login.dart';
+import 'package:horariosmovil/screens/screens.dart';
 
 void main() {
   runApp(const MyApp());
@@ -17,7 +17,8 @@ class MyApp extends StatelessWidget {
       ),
       initialRoute: '/',
       routes: {
-        '/': (context) => LoginScreen()
+        '/': (context) => LoginScreen(),
+        '/calendario': (context) => CalendarioScreen()
       }
     );
   }
