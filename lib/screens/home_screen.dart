@@ -1,10 +1,8 @@
-import 'dart:convert';
+import 'package:horariosmovil/theme/colors.dart';
 
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-
-import 'login.dart' show AppColors;
-
 
 class User {
   final dynamic id;
