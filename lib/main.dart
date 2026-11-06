@@ -17,11 +17,9 @@ class MyApp extends StatelessWidget {
       ),
       initialRoute: '/',
       routes: {
-        '/': (context) => LoginScreen(),
-        '/calendario': (context) => CalendarioScreen()
-        home: const SplashScreen()
-        '/home': (context) => const HomeScreen()
-
+        '/': (context) => const LoginScreen(),
+        '/calendario': (context) => const CalendarioScreen(),
+        '/home': (context) => const HomeScreen(),
       }
     );
   }
