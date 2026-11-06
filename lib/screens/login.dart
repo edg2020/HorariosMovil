@@ -38,22 +38,21 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController(text: 'admin@marcoszaragoza.com');
-  final _passCtrl = TextEditingController(text: '12345678');
+  final _username = TextEditingController(text: '');
+  final _password = TextEditingController(text: '');
   bool _obscure = true;
-  bool _remember = true;
 
   @override
   void dispose() {
-    _emailCtrl.dispose();
-    _passCtrl.dispose();
+    _username.dispose();
+    _password.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final url = Uri.parse('http://localhost:8080/api/auth/login');
+    final url = Uri.parse('http://192.168.7.13:8080/api/auth/login');
 
     try {
       final response = await http.post(
@@ -63,10 +62,12 @@ class _LoginScreenState extends State<LoginScreen> {
           'Accept': 'application/json',
         },
         body: jsonEncode({
-          'username': _emailCtrl.text.trim(),
-          'password': _passCtrl.text,
+          'username': _username.text.trim(),
+          'password': _password.text,
         }),
       );
+
+      print(response.body);
 
       final data = jsonDecode(response.body);
 
@@ -84,6 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } catch (e) {
+      print(e);
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -168,24 +170,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color: AppColors.muted, fontSize: 16),
                           ),
                           const SizedBox(height: 32),
-                          const _Label('Correo electrónico'),
+                          const _Label('Usuario'),
                           const SizedBox(height: 8),
                           TextFormField(
-                            controller: _emailCtrl,
-                            keyboardType: TextInputType.emailAddress,
-                            autofillHints: const [AutofillHints.email],
+                            controller: _username,
+                            keyboardType: TextInputType.text,
+                            autofillHints: const [AutofillHints.username],
                             textInputAction: TextInputAction.next,
                             decoration: _decoration(),
-                            validator: (v) =>
-                                (v == null || !v.contains('@'))
-                                    ? 'Correo no válido'
-                                    : null,
                           ),
                           const SizedBox(height: 20),
                           const _Label('Contraseña'),
                           const SizedBox(height: 8),
                           TextFormField(
-                            controller: _passCtrl,
+                            controller: _password,
                             obscureText: _obscure,
                             autofillHints: const [AutofillHints.password],
                             textInputAction: TextInputAction.done,
@@ -205,39 +203,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             validator: (v) => (v == null || v.length < 6)
                                 ? 'Mínimo 6 caracteres'
                                 : null,
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: Checkbox(
-                                  value: _remember,
-                                  activeColor: AppColors.navy,
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(4)),
-                                  onChanged: (v) =>
-                                      setState(() => _remember = v ?? false),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Text('Recuérdame',
-                                  style: TextStyle(
-                                      color: AppColors.navy, fontSize: 14)),
-                              const Spacer(),
-                              GestureDetector(
-                                onTap: () {},
-                                child: const Text(
-                                  '¿Has olvidado tu contraseña?',
-                                  style: TextStyle(
-                                    color: AppColors.blue,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
                           const SizedBox(height: 24),
                           SizedBox(
@@ -263,38 +228,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 24),
-                          Row(
-                            children: [
-                              Expanded(child: Divider(color: AppColors.border)),
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 12),
-                                child: Text(
-                                  'ACCESO DEMO',
-                                  style: TextStyle(
-                                    color: AppColors.muted,
-                                    fontSize: 11,
-                                    letterSpacing: 1,
-                                  ),
-                                ),
-                              ),
-                              Expanded(child: Divider(color: AppColors.border)),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          const Center(
-                            child: Text(
-                              'Usa las credenciales precargadas para explorar la aplicación.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  color: AppColors.muted, fontSize: 13),
-                            ),
-                          ),
                           const SizedBox(height: 28),
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿No tienes cuenta? ',
+                                text: '¿No tienes cuenta?',
                                 style: const TextStyle(
                                     color: AppColors.muted, fontSize: 14),
                                 children: [
