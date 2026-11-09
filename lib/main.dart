@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:horariosmovil/screens/home_screen.dart';
 import 'package:horariosmovil/screens/screens.dart';
 
 void main() {
@@ -17,6 +18,7 @@ class MyApp extends StatelessWidget {
       ),
       initialRoute: '/login',
       routes: {
+        '/home': (context) => const HomeScreen(),
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const SignUpScreen(),
         '/calendario': (context) => const CalendarioScreen()

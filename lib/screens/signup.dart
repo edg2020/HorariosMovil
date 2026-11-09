@@ -61,6 +61,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
         }),
       );
 
+      print(response.body);
+
       final data = jsonDecode(response.body);
 
       if (!mounted) return;
