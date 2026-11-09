@@ -1,26 +1,20 @@
+import 'package:horariosmovil/theme/colors.dart';
+
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:flutter/gestures.dart';
 
-void main() => runApp(const MyApp());
+void main() => runApp(const Signin());
 
-class AppColors {
-  static const navy = Color(0xFF0B1B3F);
-  static const blue = Color(0xFF0B63CE);
-  static const yellow = Color(0xFFFFD000);
-  static const bg = Color(0xFFF5F7FA);
-  static const border = Color(0xFFD9DFE8);
-  static const muted = Color(0xFF6B7280);
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key : key);
+class Signin extends StatelessWidget {
+  const Signin({Key? key}) : super(key : key);
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Marcos Zaragoza',
+      title: 'Signin - Marcos Zaragoza',
       theme: ThemeData(
         scaffoldBackgroundColor: AppColors.bg,
       ),
@@ -67,8 +61,6 @@ class _LoginScreenState extends State<LoginScreen> {
         }),
       );
 
-      print(response.body);
-
       final data = jsonDecode(response.body);
 
       if (!mounted) return;
@@ -85,7 +77,6 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } catch (e) {
-      print(e);
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -232,17 +223,22 @@ class _LoginScreenState extends State<LoginScreen> {
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿No tienes cuenta?',
+                                text: '¿Todavia sin cuenta macho?',
                                 style: const TextStyle(
-                                    color: AppColors.muted, fontSize: 14),
+                                  color: AppColors.muted,
+                                  fontSize: 14,
+                                ),
                                 children: [
                                   TextSpan(
-                                    text: 'Regístrate',
+                                    text: 'Registrar',
                                     style: const TextStyle(
                                       color: AppColors.navy,
                                       fontWeight: FontWeight.w800,
                                     ),
-                                    // recognizer: TapGestureRecognizer()..onTap = () {},
+                                    recognizer: TapGestureRecognizer()
+                                      ..onTap = () {
+                                        Navigator.pushNamed(context, '/login');
+                                      },
                                   ),
                                 ],
                               ),

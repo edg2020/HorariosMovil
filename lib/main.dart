@@ -15,9 +15,11 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.blue,
       ),
-      initialRoute: '/',
+      initialRoute: '/login',
       routes: {
         '/': (context) => const LoginScreen(),
+        '/login': (context) => const LoginScreen(),
+        '/register': (context) => const SignUpScreen(),
         '/calendario': (context) => const CalendarioScreen(),
         '/home': (context) => const HomeScreen(),
       }
