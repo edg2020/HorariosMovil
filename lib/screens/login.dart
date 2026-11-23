@@ -1,3 +1,4 @@
+import 'package:horariosmovil/models/login_response.dart';
 import 'package:horariosmovil/theme/colors.dart';
 
 import 'package:flutter/material.dart';
@@ -46,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final url = Uri.parse('http://192.168.7.13:8080/api/auth/login');
+    final url = Uri.parse('http://localhost:8080/api/auth/login');
 
     try {
       final response = await http.post(
@@ -61,17 +62,19 @@ class _LoginScreenState extends State<LoginScreen> {
         }),
       );
 
-      final data = jsonDecode(response.body);
-
       if (!mounted) return;
 
+      // Transformar respuesta en una estructura
+      final Map<String, dynamic> json = jsonDecode(response.body);
+      LoginResponse loginResponse = LoginResponse.fromJson(json);
+      
       if (response.statusCode == 200) {
         Navigator.pushNamed(context, '/home');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              data['message'] ?? 'Error al iniciar sesión',
+              loginResponse.message
             ),
           ),
         );
