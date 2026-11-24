@@ -9,7 +9,7 @@ import 'package:flutter/gestures.dart';
 void main() => runApp(const Signin());
 
 class Signin extends StatelessWidget {
-  const Signin({Key? key}) : super(key : key);
+  const Signin({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +25,7 @@ class Signin extends StatelessWidget {
 }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key : key);
+  const LoginScreen({Key? key}) : super(key: key);
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -36,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _username = TextEditingController(text: '');
   final _password = TextEditingController(text: '');
   bool _obscure = true;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -45,48 +46,62 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (_loading) return;
     if (!_formKey.currentState!.validate()) return;
 
-    final url = Uri.parse('http://localhost:8080/api/auth/login');
+    setState(() => _loading = true);
+
+    final url = Uri.parse('http://10.0.2.2:8080/api/auth/login');
 
     try {
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'username': _username.text.trim(),
-          'password': _password.text,
-        }),
-      );
+      final response = await http
+          .post(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({
+              'username': _username.text.trim(),
+              'password': _password.text,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (!mounted) return;
 
-      // Transformar respuesta en una estructura
-      final Map<String, dynamic> json = jsonDecode(response.body);
-      LoginResponse loginResponse = LoginResponse.fromJson(json);
-      
+      String message = 'Error al iniciar sesión (${response.statusCode})';
+      if (response.body.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map<String, dynamic>) {
+            final loginResponse = LoginResponse.fromJson(decoded);
+            if (loginResponse.message.isNotEmpty) {
+              message = loginResponse.message;
+            }
+          }
+        } catch (_) {
+          message = response.body;
+        }
+      }
+
       if (response.statusCode == 200) {
         Navigator.pushNamed(context, '/home');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              loginResponse.message
-            ),
-          ),
+          SnackBar(content: Text(message)),
         );
       }
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error de conexión: $e'),
-        ),
+        SnackBar(content: Text('Error de conexión: $e')),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -172,6 +187,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             autofillHints: const [AutofillHints.username],
                             textInputAction: TextInputAction.next,
                             decoration: _decoration(),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Introduce tu usuario'
+                                : null,
                           ),
                           const SizedBox(height: 20),
                           const _Label('Contraseña'),
@@ -203,30 +221,38 @@ class _LoginScreenState extends State<LoginScreen> {
                             width: double.infinity,
                             height: 52,
                             child: ElevatedButton(
-                              onPressed: _submit,
+                              onPressed: _loading ? null : _submit,
                               style: ElevatedButton.styleFrom(
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12)),
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text('Entrar',
-                                      style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700)),
-                                  SizedBox(width: 8),
-                                  Icon(Icons.chevron_right, size: 20),
-                                ],
-                              ),
+                              child: _loading
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2.5),
+                                    )
+                                  : const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text('Entrar',
+                                            style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700)),
+                                        SizedBox(width: 8),
+                                        Icon(Icons.chevron_right, size: 20),
+                                      ],
+                                    ),
                             ),
                           ),
                           const SizedBox(height: 28),
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿Todavia sin cuenta macho?',
+                                text: '¿Todavía sin cuenta, macho? ',
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 14,
@@ -240,7 +266,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     recognizer: TapGestureRecognizer()
                                       ..onTap = () {
-                                        Navigator.pushNamed(context, '/register');
+                                        Navigator.pushNamed(
+                                            context, '/register');
                                       },
                                   ),
                                 ],
@@ -299,7 +326,7 @@ class _Header extends StatelessWidget {
                     color: AppColors.blue, fontWeight: FontWeight.w900)),
           ),
           const SizedBox(width: 12),
-          Column(
+          const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('MARCOS',
