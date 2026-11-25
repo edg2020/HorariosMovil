@@ -7,10 +7,11 @@ class LoginResponse {
     required this.message
   });
 
+
   factory LoginResponse.fromJson(Map<String, dynamic> json) {
-    return LoginResponse(
-      status: json['status'] as bool,
-      message: json['message'] as String
-    );
-  }
+  return LoginResponse(
+    status: json['status'] as bool,
+    message: (json['mensaje'] ?? json['message'] ?? '').toString(),
+  );
+}
 }

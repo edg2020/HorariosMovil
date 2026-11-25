@@ -6,6 +6,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/gestures.dart';
 
+String? sessionCookie;
+
+
 void main() => runApp(const Signin());
 
 class Signin extends StatelessWidget {
@@ -226,7 +229,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿Todavia sin cuenta macho?',
+                                text: '¿Todavia sin cuen ta nigga?',
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 14,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:horariosmovil/screens/home_screen.dart';
+import 'package:horariosmovil/screens/profile.dart';
 import 'package:horariosmovil/screens/screens.dart';
+
 
 void main() {
   runApp(const MyApp());
@@ -21,7 +23,8 @@ class MyApp extends StatelessWidget {
         '/home': (context) => const HomeScreen(),
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const SignUpScreen(),
-        '/calendario': (context) => const CalendarioScreen()
+        '/calendario': (context) => const CalendarioScreen(),
+        '/profile': (context) => const ProfileScreen()
       }
     );
   }
