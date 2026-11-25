@@ -237,7 +237,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       child: CircularProgressIndicator(
                                           strokeWidth: 2.5),
                                     )
-                                  : const Row(
+                                  : Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
@@ -329,7 +329,7 @@ class _Header extends StatelessWidget {
                     color: AppColors.blue, fontWeight: FontWeight.w900)),
           ),
           const SizedBox(width: 12),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('MARCOS',
