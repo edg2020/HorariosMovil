@@ -6,6 +6,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/gestures.dart';
 
+String? sessionCookie;
+
+
 void main() => runApp(const Signin());
 
 class Signin extends StatelessWidget {
