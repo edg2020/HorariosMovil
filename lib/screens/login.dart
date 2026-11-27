@@ -1,15 +1,17 @@
 import 'package:horariosmovil/models/login_response.dart';
 import 'package:horariosmovil/theme/colors.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/gestures.dart';
+import '../models/login_response.dart';
 
 void main() => runApp(const Signin());
 
 class Signin extends StatelessWidget {
-  const Signin({Key? key}) : super(key : key);
+  const Signin({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +27,7 @@ class Signin extends StatelessWidget {
 }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key : key);
+  const LoginScreen({Key? key}) : super(key: key);
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -47,7 +49,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final url = Uri.parse('http://localhost:8080/api/auth/login');
+    final url = Uri.parse(
+      'http://localhost:8080/api/auth/login',
+    );
 
     try {
       final response = await http.post(
@@ -64,18 +68,38 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      // Transformar respuesta en una estructura
-      final Map<String, dynamic> json = jsonDecode(response.body);
-      LoginResponse loginResponse = LoginResponse.fromJson(json);
-      
       if (response.statusCode == 200) {
-        Navigator.pushNamed(context, '/home');
+        final Map<String, dynamic> json = jsonDecode(response.body);
+
+        final LoginResponse loginResponse = LoginResponse.fromJson(json);
+
+        if (loginResponse.status) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('token', loginResponse.token!);
+          Navigator.pushReplacementNamed(context, '/home');
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(loginResponse.mensaje),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       } else {
+        String errorMessage = 'Login failed';
+        try {
+          final Map<String, dynamic> json = jsonDecode(response.body);
+
+          errorMessage =
+              json['message']?.toString() ?? 'Invalid username or password';
+        } catch (_) {
+          errorMessage = 'Server error: ${response.statusCode}';
+        }
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              loginResponse.message
-            ),
+            content: Text(errorMessage),
+            backgroundColor: Colors.red,
           ),
         );
       }
@@ -84,7 +108,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error de conexión: $e'),
+          content: Text('Connection error: $e'),
+          backgroundColor: Colors.red,
         ),
       );
     }
@@ -160,8 +185,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 12),
                           const Text(
                             'Accede a tu espacio de trabajo.',
-                            style: TextStyle(
-                                color: AppColors.muted, fontSize: 16),
+                            style:
+                                TextStyle(color: AppColors.muted, fontSize: 16),
                           ),
                           const SizedBox(height: 32),
                           const _Label('Usuario'),
@@ -240,7 +265,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     recognizer: TapGestureRecognizer()
                                       ..onTap = () {
-                                        Navigator.pushNamed(context, '/register');
+                                        Navigator.pushNamed(
+                                            context, '/register');
                                       },
                                   ),
                                 ],
