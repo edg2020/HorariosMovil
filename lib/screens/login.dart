@@ -1,31 +1,7 @@
-import 'package:horariosmovil/models/login_response.dart';
-import 'package:horariosmovil/theme/colors.dart';
-
-import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:flutter/gestures.dart';
-
-String? sessionCookie;
-
-
-void main() => runApp(const Signin());
-
-class Signin extends StatelessWidget {
-  const Signin({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Signin - Marcos Zaragoza',
-      theme: ThemeData(
-        scaffoldBackgroundColor: AppColors.bg,
-      ),
-      home: const LoginScreen(),
-    );
-  }
-}
+import 'package:flutter/material.dart';
+import 'package:horariosmovil/services/local_backend.dart';
+import 'package:horariosmovil/theme/colors.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -36,8 +12,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _username = TextEditingController(text: '');
-  final _password = TextEditingController(text: '');
+  final _username = TextEditingController();
+  final _password = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
 
@@ -48,70 +24,28 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  void _submit() {
     if (_loading) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _loading = true);
 
-    final url = Uri.parse('http://10.0.2.2:8080/api/auth/login');
+    final res = LocalBackend.instance.login(_username.text, _password.text);
 
-    try {
-      final response = await http
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: jsonEncode({
-              'username': _username.text.trim(),
-              'password': _password.text,
-            }),
-          )
-          .timeout(const Duration(seconds: 10));
+    setState(() => _loading = false);
 
-      if (!mounted) return;
-
-      String message = 'Error al iniciar sesión (${response.statusCode})';
-      if (response.body.isNotEmpty) {
-        try {
-          final decoded = jsonDecode(response.body);
-          if (decoded is Map<String, dynamic>) {
-            final loginResponse = LoginResponse.fromJson(decoded);
-            if (loginResponse.message.isNotEmpty) {
-              message = loginResponse.message;
-            }
-          }
-        } catch (_) {
-          message = response.body;
-        }
-      }
-
-      if (response.statusCode == 200) {
-        Navigator.pushNamed(context, '/home');
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-
+    if (res['ok'] == true) {
+      Navigator.pushReplacementNamed(context, '/home');
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error de conexión: $e')),
+        SnackBar(content: Text(res['message'].toString())),
       );
-    } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
     }
   }
 
   InputDecoration _decoration({Widget? suffix}) => InputDecoration(
         suffixIcon: suffix,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         filled: true,
         fillColor: Colors.white,
         enabledBorder: OutlineInputBorder(
@@ -178,8 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 12),
                           const Text(
                             'Accede a tu espacio de trabajo.',
-                            style: TextStyle(
-                                color: AppColors.muted, fontSize: 16),
+                            style: TextStyle(color: AppColors.muted, fontSize: 16),
                           ),
                           const SizedBox(height: 32),
                           const _Label('Usuario'),
@@ -211,8 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       : Icons.visibility_off_outlined,
                                   color: AppColors.muted,
                                 ),
-                                onPressed: () =>
-                                    setState(() => _obscure = !_obscure),
+                                onPressed: () => setState(() => _obscure = !_obscure),
                               ),
                             ),
                             validator: (v) => (v == null || v.length < 6)
@@ -228,23 +160,25 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: ElevatedButton.styleFrom(
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                               child: _loading
                                   ? const SizedBox(
                                       width: 22,
                                       height: 22,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2.5),
+                                      child: CircularProgressIndicator(strokeWidth: 2.5),
                                     )
-                                  : Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                                  : const Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Text('Entrar',
-                                            style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w700)),
+                                        Text(
+                                          'Entrar',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                         SizedBox(width: 8),
                                         Icon(Icons.chevron_right, size: 20),
                                       ],
@@ -255,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿Todavía sin cuenta, macho? ',
+                                text: '¿Todavía sin cuenta? ',
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 14,
@@ -269,8 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     recognizer: TapGestureRecognizer()
                                       ..onTap = () {
-                                        Navigator.pushNamed(
-                                            context, '/register');
+                                        Navigator.pushNamed(context, '/register');
                                       },
                                   ),
                                 ],
@@ -324,23 +257,32 @@ class _Header extends StatelessWidget {
               border: Border.all(color: AppColors.blue, width: 2),
             ),
             alignment: Alignment.center,
-            child: const Text('MZ',
-                style: TextStyle(
-                    color: AppColors.blue, fontWeight: FontWeight.w900)),
+            child: const Text(
+              'MZ',
+              style: TextStyle(color: AppColors.blue, fontWeight: FontWeight.w900),
+            ),
           ),
           const SizedBox(width: 12),
-          Column(
+          const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('MARCOS',
-                  style: TextStyle(
-                      color: AppColors.navy,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2,
-                      fontSize: 13)),
-              Text('ZARAGOZA',
-                  style: TextStyle(
-                      color: AppColors.muted, letterSpacing: 3, fontSize: 9)),
+              Text(
+                'MARCOS',
+                style: TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2,
+                  fontSize: 13,
+                ),
+              ),
+              Text(
+                'ZARAGOZA',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  letterSpacing: 3,
+                  fontSize: 9,
+                ),
+              ),
             ],
           ),
         ],
