@@ -1,22 +1,18 @@
-<<<<<<< HEAD
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
 import 'package:horariosmovil/models/login_response.dart';
+import 'package:horariosmovil/services/api_auth.dart';
 import 'package:horariosmovil/services/api_client.dart';
 import 'package:horariosmovil/services/token_storage.dart';
 import 'package:horariosmovil/theme/colors.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:flutter/gestures.dart';
-import '../models/login_response.dart';
-
-String? sessionCookie;
-
-void main() => runApp(const Signin());
+void main() {
+  runApp(const Signin());
+}
 
 class Signin extends StatelessWidget {
-  const Signin({Key? key}) : super(key: key);
+  const Signin({Key? key});
 
   @override
   Widget build(BuildContext context) {
@@ -30,15 +26,9 @@ class Signin extends StatelessWidget {
     );
   }
 }
-=======
-import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
-import 'package:horariosmovil/services/local_backend.dart';
-import 'package:horariosmovil/theme/colors.dart';
->>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({Key? key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -48,6 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _username = TextEditingController();
   final _password = TextEditingController();
+
   bool _obscure = true;
   bool _loading = false;
 
@@ -58,119 +49,69 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_loading) return;
 
     if (!_formKey.currentState!.validate()) return;
 
-<<<<<<< HEAD
-    setState(() {
-      _loading = true;
-    });
-
-    try {
-      final res = await ApiClient.post(
-        "/api/auth/login",
-        {
-          "username": _username.text.trim(),
-          "password": _password.text.trim(),
-        },
-      );
-
-      if (!mounted) return;
-
-      final Map<String, dynamic> json = jsonDecode(res.body);
-
-      if (res.statusCode == 200) {
-        final loginResponse = LoginResponse.fromJson(json);
-
-        if (loginResponse.status == true) {
-          final token = loginResponse.token;
-
-          if (token == null || token.isEmpty) {
-            throw Exception("Token is missing from response");
-          }
-
-          await TokenStorage.saveToken(token);
-
-          if (!mounted) return;
-
-          Navigator.pushReplacementNamed(context, '/home');
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(loginResponse.mensaje),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      } else {
-        final errorMessage =
-            json['mensaje']?.toString() ?? 'Invalid username or password';
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      debugPrint("LOGIN ERROR: $e");
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Login error: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-        });
-      }
-=======
     setState(() => _loading = true);
 
-    final res = LocalBackend.instance.login(_username.text, _password.text);
-
-    setState(() => _loading = false);
-
-    if (res['ok'] == true) {
+    var response = await ApiAuth.login(_username.text, _password.text);
+    if (response.status) {
+      await TokenStorage.saveToken(response.token ?? '');
       Navigator.pushReplacementNamed(context, '/home');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message'].toString())),
+      _showMessage(
+        response.mensaje.toString(),
+        Colors.red,
       );
->>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
     }
+
+    setState(() => _loading = false);
   }
 
-  InputDecoration _decoration({Widget? suffix}) => InputDecoration(
-        suffixIcon: suffix,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        filled: true,
-        fillColor: Colors.white,
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+  void _showMessage(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+      ),
+    );
+  }
+
+  InputDecoration _decoration({Widget? suffix}) {
+    return InputDecoration(
+      suffixIcon: suffix,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 16,
+      ),
+      filled: true,
+      fillColor: Colors.white,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: AppColors.blue,
+          width: 1.5,
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.blue, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.redAccent),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: Colors.redAccent,
+          width: 1.5,
         ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.redAccent),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
-        ),
-      );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -218,12 +159,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 12),
                           const Text(
                             'Accede a tu espacio de trabajo.',
-<<<<<<< HEAD
-                            style:
-                                TextStyle(color: AppColors.muted, fontSize: 16),
-=======
-                            style: TextStyle(color: AppColors.muted, fontSize: 16),
->>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 16,
+                            ),
                           ),
                           const SizedBox(height: 32),
                           const _Label('Usuario'),
@@ -231,12 +170,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextFormField(
                             controller: _username,
                             keyboardType: TextInputType.text,
-                            autofillHints: const [AutofillHints.username],
+                            autofillHints: const [
+                              AutofillHints.username,
+                            ],
                             textInputAction: TextInputAction.next,
                             decoration: _decoration(),
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Introduce tu usuario'
-                                : null,
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Introduce tu usuario';
+                              }
+                              return null;
+                            },
                           ),
                           const SizedBox(height: 20),
                           const _Label('Contraseña'),
@@ -244,7 +188,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextFormField(
                             controller: _password,
                             obscureText: _obscure,
-                            autofillHints: const [AutofillHints.password],
+                            autofillHints: const [
+                              AutofillHints.password,
+                            ],
                             textInputAction: TextInputAction.done,
                             onFieldSubmitted: (_) => _submit(),
                             decoration: _decoration(
@@ -255,12 +201,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                       : Icons.visibility_off_outlined,
                                   color: AppColors.muted,
                                 ),
-                                onPressed: () => setState(() => _obscure = !_obscure),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscure = !_obscure;
+                                  });
+                                },
                               ),
                             ),
-                            validator: (v) => (v == null || v.length < 6)
-                                ? 'Mínimo 6 caracteres'
-                                : null,
+                            validator: (v) {
+                              if (v == null || v.length < 6) {
+                                return 'Mínimo 6 caracteres';
+                              }
+                              return null;
+                            },
                           ),
                           const SizedBox(height: 24),
                           SizedBox(
@@ -278,10 +231,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ? const SizedBox(
                                       width: 22,
                                       height: 22,
-                                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                      ),
                                     )
-                                  : const Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         Text(
                                           'Entrar',
@@ -291,7 +247,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                         ),
                                         SizedBox(width: 8),
-                                        Icon(Icons.chevron_right, size: 20),
+                                        Icon(
+                                          Icons.chevron_right,
+                                          size: 20,
+                                        ),
                                       ],
                                     ),
                             ),
@@ -300,22 +259,28 @@ class _LoginScreenState extends State<LoginScreen> {
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿Todavía sin cuenta? ',
+                                text: '¿Todavía sin cuenta, macho? ',
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 14,
                                 ),
                                 children: [
-                                  TextSpan(
-                                    text: 'Registrar',
-                                    style: const TextStyle(
-                                      color: AppColors.navy,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                    recognizer: TapGestureRecognizer()
-                                      ..onTap = () {
-                                        Navigator.pushNamed(context, '/register');
+                                  WidgetSpan(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        Navigator.pushNamed(
+                                          context,
+                                          '/register',
+                                        );
                                       },
+                                      child: const Text(
+                                        'Registrar',
+                                        style: TextStyle(
+                                          color: AppColors.navy,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -337,17 +302,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
 class _Label extends StatelessWidget {
   const _Label(this.text);
+
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: const TextStyle(
-          color: AppColors.navy,
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        color: AppColors.navy,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
 }
 
 class _Header extends StatelessWidget {
@@ -365,16 +333,22 @@ class _Header extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.yellow,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.blue, width: 2),
+              border: Border.all(
+                color: AppColors.blue,
+                width: 2,
+              ),
             ),
             alignment: Alignment.center,
             child: const Text(
               'MZ',
-              style: TextStyle(color: AppColors.blue, fontWeight: FontWeight.w900),
+              style: TextStyle(
+                color: AppColors.blue,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
           const SizedBox(width: 12),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(

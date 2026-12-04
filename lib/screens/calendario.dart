@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:horariosmovil/services/local_backend.dart';
 import 'package:horariosmovil/theme/colors.dart';
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -17,15 +16,26 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
   static const int _initialPage = 1200;
 
   static const List<String> _months = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
   ];
 
   static const List<String> _weekdays = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
   final DateTime _today = _dateOnly(DateTime.now());
   late final DateTime _baseMonth = DateTime(_today.year, _today.month);
-  late final PageController _pageController = PageController(initialPage: _initialPage);
+  late final PageController _pageController =
+      PageController(initialPage: _initialPage);
   final TextEditingController _motivoController = TextEditingController();
 
   late DateTime _focusedMonth = _baseMonth;
@@ -65,26 +75,8 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
 
   void _enviarSolicitud() {
     final motivo = _motivoController.text.trim();
-    final res = LocalBackend.instance.crearSolicitud(
-      fechas: _selectedDays.toList(),
-      motivo: motivo.isEmpty ? 'Sin motivo' : motivo,
-    );
 
     _motivoController.clear();
-    setState(() {
-      _mostrandoMotivo = false;
-      if (res['ok'] == true) {
-        _selectedDays.clear();
-      }
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(res['message'].toString())),
-    );
-
-    if (res['ok'] == true) {
-      widget.onSolicitudCreada?.call();
-    }
   }
 
   @override
@@ -99,7 +91,8 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
           height: 6 * 52.0,
           child: PageView.builder(
             controller: _pageController,
-            onPageChanged: (page) => setState(() => _focusedMonth = _monthForPage(page)),
+            onPageChanged: (page) =>
+                setState(() => _focusedMonth = _monthForPage(page)),
             itemBuilder: (_, page) => _buildMonthGrid(_monthForPage(page)),
           ),
         ),
@@ -108,13 +101,15 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
           child: sorted.isEmpty
               ? const Center(child: Text('Elige días en el calendario'))
               : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   itemCount: sorted.length,
                   itemBuilder: (_, i) {
                     final d = sorted[i];
                     return ListTile(
                       dense: true,
-                      leading: const Icon(Icons.event_available, color: AppColors.blue),
+                      leading: const Icon(Icons.event_available,
+                          color: AppColors.blue),
                       title: Text('${d.day}/${d.month}/${d.year}'),
                       trailing: IconButton(
                         icon: const Icon(Icons.close),
@@ -201,7 +196,8 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
           .map(
             (d) => Expanded(
               child: Center(
-                child: Text(d, style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(d,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
           )

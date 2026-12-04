@@ -1,3 +1,2 @@
 export 'calendario.dart';
-export 'login.dart' hide main;
-export 'signup.dart' hide main;
+export 'auth/login.dart' hide main;
