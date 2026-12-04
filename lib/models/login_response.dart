@@ -11,9 +11,9 @@ class LoginResponse {
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) {
     return LoginResponse(
-      status: json['status'] as bool,
-      mensaje: json['mensaje'] as String,
-      token: json['status'] == true ? json['token'] as String? : null,
+      status: json['status'] == true,
+      mensaje: (json['mensaje'] ?? '').toString(),
+      token: json['token']?.toString(),
     );
   }
 }

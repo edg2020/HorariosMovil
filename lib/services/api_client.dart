@@ -1,34 +1,25 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'token_storage.dart';
 
 class ApiClient {
   static const String baseUrl = 'http://localhost:8080';
 
-  static Future<String?> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
-
-    print('TOKEN EXISTS: ${token != null}');
-    print('TOKEN LENGTH: ${token?.length ?? 0}');
-
-    return token;
-  }
-
-  static Future<Map<String, String>> _getHeaders() async {
-    final token = await _getToken();
-
+  static Future<Map<String, String>> _getHeaders({
+    bool authenticated = true,
+  }) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
 
-    if (token != null && token.trim().isNotEmpty) {
-      headers['Authorization'] = 'Bearer ${token.trim()}';
-    }
+    if (authenticated) {
+      final token = await TokenStorage.getToken();
 
-    print('HEADERS: ${headers.keys.toList()}');
-    print('AUTHORIZATION INCLUDED: ${headers.containsKey('Authorization')}');
+      if (token != null && token.trim().isNotEmpty) {
+        headers['Authorization'] = 'Bearer ${token.trim()}';
+      }
+    }
 
     return headers;
   }
@@ -44,9 +35,12 @@ class ApiClient {
 
   static Future<http.Response> post(
     String endpoint,
-    Map<String, dynamic> body,
-  ) async {
-    final headers = await _getHeaders();
+    Map<String, dynamic> body, {
+    bool authenticated = true,
+  }) async {
+    final headers = await _getHeaders(
+      authenticated: authenticated,
+    );
 
     return http.post(
       Uri.parse('$baseUrl$endpoint'),
@@ -78,7 +72,6 @@ class ApiClient {
   }
 
   static Future<void> logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('token');
+    await TokenStorage.removeToken();
   }
 }

@@ -1,4 +1,6 @@
 import 'package:horariosmovil/models/login_response.dart';
+import 'package:horariosmovil/services/api_client.dart';
+import 'package:horariosmovil/services/token_storage.dart';
 import 'package:horariosmovil/theme/colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,6 +9,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/gestures.dart';
 import '../models/login_response.dart';
+
+String? sessionCookie;
 
 void main() => runApp(const Signin());
 
@@ -38,6 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _username = TextEditingController(text: '');
   final _password = TextEditingController(text: '');
   bool _obscure = true;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -47,35 +52,41 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (_loading) return;
+
     if (!_formKey.currentState!.validate()) return;
 
-    final url = Uri.parse(
-      'http://localhost:8080/api/auth/login',
-    );
+    setState(() {
+      _loading = true;
+    });
 
     try {
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
+      final res = await ApiClient.post(
+        "/api/auth/login",
+        {
+          "username": _username.text.trim(),
+          "password": _password.text.trim(),
         },
-        body: jsonEncode({
-          'username': _username.text.trim(),
-          'password': _password.text,
-        }),
       );
 
       if (!mounted) return;
 
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> json = jsonDecode(response.body);
+      final Map<String, dynamic> json = jsonDecode(res.body);
 
-        final LoginResponse loginResponse = LoginResponse.fromJson(json);
+      if (res.statusCode == 200) {
+        final loginResponse = LoginResponse.fromJson(json);
 
-        if (loginResponse.status) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('token', loginResponse.token!);
+        if (loginResponse.status == true) {
+          final token = loginResponse.token;
+
+          if (token == null || token.isEmpty) {
+            throw Exception("Token is missing from response");
+          }
+
+          await TokenStorage.saveToken(token);
+
+          if (!mounted) return;
+
           Navigator.pushReplacementNamed(context, '/home');
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -86,15 +97,8 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
       } else {
-        String errorMessage = 'Login failed';
-        try {
-          final Map<String, dynamic> json = jsonDecode(response.body);
-
-          errorMessage =
-              json['message']?.toString() ?? 'Invalid username or password';
-        } catch (_) {
-          errorMessage = 'Server error: ${response.statusCode}';
-        }
+        final errorMessage =
+            json['mensaje']?.toString() ?? 'Invalid username or password';
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -106,12 +110,20 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
 
+      debugPrint("LOGIN ERROR: $e");
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Connection error: $e'),
+          content: Text('Login error: $e'),
           backgroundColor: Colors.red,
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -197,6 +209,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             autofillHints: const [AutofillHints.username],
                             textInputAction: TextInputAction.next,
                             decoration: _decoration(),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Introduce tu usuario'
+                                : null,
                           ),
                           const SizedBox(height: 20),
                           const _Label('Contraseña'),
@@ -228,30 +243,38 @@ class _LoginScreenState extends State<LoginScreen> {
                             width: double.infinity,
                             height: 52,
                             child: ElevatedButton(
-                              onPressed: _submit,
+                              onPressed: _loading ? null : _submit,
                               style: ElevatedButton.styleFrom(
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12)),
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text('Entrar',
-                                      style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700)),
-                                  SizedBox(width: 8),
-                                  Icon(Icons.chevron_right, size: 20),
-                                ],
-                              ),
+                              child: _loading
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2.5),
+                                    )
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text('Entrar',
+                                            style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700)),
+                                        SizedBox(width: 8),
+                                        Icon(Icons.chevron_right, size: 20),
+                                      ],
+                                    ),
                             ),
                           ),
                           const SizedBox(height: 28),
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿Todavia sin cuenta macho?',
+                                text: '¿Todavía sin cuenta, macho? ',
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 14,
