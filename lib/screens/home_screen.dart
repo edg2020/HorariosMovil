@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -24,6 +25,14 @@ class User {
 
   String get initial => username.isNotEmpty ? username[0].toUpperCase() : '?';
 }
+=======
+import 'package:flutter/material.dart';
+import 'package:horariosmovil/screens/calendario.dart';
+import 'package:horariosmovil/screens/profile.dart';
+import 'package:horariosmovil/screens/solicitudes_screen.dart';
+import 'package:horariosmovil/services/local_backend.dart';
+import 'package:horariosmovil/theme/colors.dart';
+>>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -33,6 +42,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+<<<<<<< HEAD
   late Future<User> _future;
 
   @override
@@ -84,6 +94,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
     await _future;
   }
+=======
+  int _index = 0;
+  int _solicitudesTick = 0;
+>>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
 
   // Cerrar sesión
   Future<void> _logout() async {
@@ -98,12 +112,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final titles = ['Inicio', 'Solicitudes', 'Perfil'];
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.navy,
         foregroundColor: Colors.white,
         elevation: 0,
+<<<<<<< HEAD
         title: const Text('Mi perfil'),
         actions: [
           IconButton(
@@ -319,7 +336,45 @@ class _InfoRow extends StatelessWidget {
                 ),
               ],
             ),
+=======
+        title: Text(titles[_index]),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () {
+              LocalBackend.instance.logout();
+              Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+            },
           ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          CalendarioScreen(
+            onSolicitudCreada: () => setState(() {
+              _solicitudesTick++;
+              _index = 1;
+            }),
+>>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
+          ),
+          KeyedSubtree(
+            key: ValueKey(_solicitudesTick),
+            child: const SolicitudesScreen(),
+          ),
+          const ProfileScreen(),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _index,
+        onTap: (i) => setState(() {
+          if (i == 1) _solicitudesTick++;
+          _index = i;
+        }),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.calendar_today), label: 'Inicio'),
+          BottomNavigationBarItem(icon: Icon(Icons.list_alt), label: 'Solicitudes'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
         ],
       ),
     );

@@ -34,9 +34,6 @@ android {
     compileSdk 36
 =======
 def flutterRoot = localProperties.getProperty("flutter.sdk")
-if (flutterRoot == null) {
-    throw new GradleException("Flutter SDK not found. Define location with flutter.sdk in the local.properties.")
-}
 
 def flutterVersionCode = localProperties.getProperty("flutter.versionCode")
 if (flutterVersionCode == null) {
@@ -74,6 +71,7 @@ android {
     defaultConfig {
         applicationId "com.example.horariosmovil"
 <<<<<<< HEAD
+<<<<<<< HEAD
         minSdk flutter.minSdkVersion
         targetSdk 36
 =======
@@ -87,6 +85,12 @@ android {
 >>>>>>> 5fcd46d7c3894906d0fc1a8bfecf6ba0ea154b45
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
+=======
+
+        minSdkVersion 24
+        targetSdkVersion 30
+
+>>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
     }
 
     buildTypes {

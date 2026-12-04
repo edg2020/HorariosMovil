@@ -1,30 +1,10 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:horariosmovil/services/local_backend.dart';
 import 'package:horariosmovil/theme/colors.dart';
 
-import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:flutter/gestures.dart';
-
-void main() => runApp(const Signup());
-
-class Signup extends StatelessWidget {
-  const Signup({Key? key}) : super(key : key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Signup - Marcos Zaragoza',
-      theme: ThemeData(
-        scaffoldBackgroundColor: AppColors.bg,
-      ),
-      home: const SignUpScreen(),
-    );
-  }
-}
-
 class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({Key? key}) : super(key : key);
+  const SignUpScreen({Key? key}) : super(key: key);
 
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -32,8 +12,8 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _username = TextEditingController(text: '');
-  final _password = TextEditingController(text: '');
+  final _username = TextEditingController();
+  final _password = TextEditingController();
   bool _obscure = true;
 
   @override
@@ -43,56 +23,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final url = Uri.parse('http://192.168.7.13:8080/api/auth/register');
+    final res = LocalBackend.instance.register(_username.text, _password.text);
 
-    try {
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'username': _username.text.trim(),
-          'password': _password.text,
-        }),
-      );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(res['message'].toString())),
+    );
 
-      print(response.body);
-
-      final data = jsonDecode(response.body);
-
-      if (!mounted) return;
-
-      if (response.statusCode == 200) {
-        Navigator.pushNamed(context, '/login');
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              data['message'] ?? 'Error al registrar el usuario',
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error de conexión: $e'),
-        ),
-      );
+    if (res['ok'] == true) {
+      Navigator.pushReplacementNamed(context, '/login');
     }
   }
 
   InputDecoration _decoration({Widget? suffix}) => InputDecoration(
         suffixIcon: suffix,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         filled: true,
         fillColor: Colors.white,
         enabledBorder: OutlineInputBorder(
@@ -165,6 +112,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             autofillHints: const [AutofillHints.username],
                             textInputAction: TextInputAction.next,
                             decoration: _decoration(),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Introduce tu usuario'
+                                : null,
                           ),
                           const SizedBox(height: 20),
                           const _Label('Contraseña'),
@@ -183,8 +133,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                       : Icons.visibility_off_outlined,
                                   color: AppColors.muted,
                                 ),
-                                onPressed: () =>
-                                    setState(() => _obscure = !_obscure),
+                                onPressed: () => setState(() => _obscure = !_obscure),
                               ),
                             ),
                             validator: (v) => (v == null || v.length < 6)
@@ -200,15 +149,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               style: ElevatedButton.styleFrom(
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
-                              child: Row(
+                              child: const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text('Crear cuenta',
-                                      style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700)),
+                                  Text(
+                                    'Crear cuenta',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                   SizedBox(width: 8),
                                   Icon(Icons.chevron_right, size: 20),
                                 ],
@@ -219,7 +172,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿Ya tienes una cuenta?',
+                                text: '¿Ya tienes una cuenta? ',
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 14,
@@ -233,7 +186,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     ),
                                     recognizer: TapGestureRecognizer()
                                       ..onTap = () {
-                                        Navigator.pushNamed(context, '/login');
+                                        Navigator.pushReplacementNamed(context, '/login');
                                       },
                                   ),
                                 ],
@@ -287,23 +240,32 @@ class _Header extends StatelessWidget {
               border: Border.all(color: AppColors.blue, width: 2),
             ),
             alignment: Alignment.center,
-            child: const Text('MZ',
-                style: TextStyle(
-                    color: AppColors.blue, fontWeight: FontWeight.w900)),
+            child: const Text(
+              'MZ',
+              style: TextStyle(color: AppColors.blue, fontWeight: FontWeight.w900),
+            ),
           ),
           const SizedBox(width: 12),
-          Column(
+          const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('MARCOS',
-                  style: TextStyle(
-                      color: AppColors.navy,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2,
-                      fontSize: 13)),
-              Text('ZARAGOZA',
-                  style: TextStyle(
-                      color: AppColors.muted, letterSpacing: 3, fontSize: 9)),
+              Text(
+                'MARCOS',
+                style: TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2,
+                  fontSize: 13,
+                ),
+              ),
+              Text(
+                'ZARAGOZA',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  letterSpacing: 3,
+                  fontSize: 9,
+                ),
+              ),
             ],
           ),
         ],

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import 'package:horariosmovil/models/login_response.dart';
 import 'package:horariosmovil/services/api_client.dart';
 import 'package:horariosmovil/services/token_storage.dart';
@@ -29,6 +30,12 @@ class Signin extends StatelessWidget {
     );
   }
 }
+=======
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:horariosmovil/services/local_backend.dart';
+import 'package:horariosmovil/theme/colors.dart';
+>>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -39,8 +46,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _username = TextEditingController(text: '');
-  final _password = TextEditingController(text: '');
+  final _username = TextEditingController();
+  final _password = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
 
@@ -51,11 +58,12 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  void _submit() {
     if (_loading) return;
 
     if (!_formKey.currentState!.validate()) return;
 
+<<<<<<< HEAD
     setState(() {
       _loading = true;
     });
@@ -124,13 +132,26 @@ class _LoginScreenState extends State<LoginScreen> {
           _loading = false;
         });
       }
+=======
+    setState(() => _loading = true);
+
+    final res = LocalBackend.instance.login(_username.text, _password.text);
+
+    setState(() => _loading = false);
+
+    if (res['ok'] == true) {
+      Navigator.pushReplacementNamed(context, '/home');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res['message'].toString())),
+      );
+>>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
     }
   }
 
   InputDecoration _decoration({Widget? suffix}) => InputDecoration(
         suffixIcon: suffix,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         filled: true,
         fillColor: Colors.white,
         enabledBorder: OutlineInputBorder(
@@ -197,8 +218,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 12),
                           const Text(
                             'Accede a tu espacio de trabajo.',
+<<<<<<< HEAD
                             style:
                                 TextStyle(color: AppColors.muted, fontSize: 16),
+=======
+                            style: TextStyle(color: AppColors.muted, fontSize: 16),
+>>>>>>> 0c4fda1c742049a1c2a81781308cddac8b9d891e
                           ),
                           const SizedBox(height: 32),
                           const _Label('Usuario'),
@@ -230,8 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       : Icons.visibility_off_outlined,
                                   color: AppColors.muted,
                                 ),
-                                onPressed: () =>
-                                    setState(() => _obscure = !_obscure),
+                                onPressed: () => setState(() => _obscure = !_obscure),
                               ),
                             ),
                             validator: (v) => (v == null || v.length < 6)
@@ -247,23 +271,25 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: ElevatedButton.styleFrom(
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                               child: _loading
                                   ? const SizedBox(
                                       width: 22,
                                       height: 22,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2.5),
+                                      child: CircularProgressIndicator(strokeWidth: 2.5),
                                     )
-                                  : Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                                  : const Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Text('Entrar',
-                                            style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w700)),
+                                        Text(
+                                          'Entrar',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                         SizedBox(width: 8),
                                         Icon(Icons.chevron_right, size: 20),
                                       ],
@@ -274,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Center(
                             child: Text.rich(
                               TextSpan(
-                                text: '¿Todavía sin cuenta, macho? ',
+                                text: '¿Todavía sin cuenta? ',
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 14,
@@ -288,8 +314,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     recognizer: TapGestureRecognizer()
                                       ..onTap = () {
-                                        Navigator.pushNamed(
-                                            context, '/register');
+                                        Navigator.pushNamed(context, '/register');
                                       },
                                   ),
                                 ],
@@ -343,23 +368,32 @@ class _Header extends StatelessWidget {
               border: Border.all(color: AppColors.blue, width: 2),
             ),
             alignment: Alignment.center,
-            child: const Text('MZ',
-                style: TextStyle(
-                    color: AppColors.blue, fontWeight: FontWeight.w900)),
+            child: const Text(
+              'MZ',
+              style: TextStyle(color: AppColors.blue, fontWeight: FontWeight.w900),
+            ),
           ),
           const SizedBox(width: 12),
-          Column(
+          const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('MARCOS',
-                  style: TextStyle(
-                      color: AppColors.navy,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2,
-                      fontSize: 13)),
-              Text('ZARAGOZA',
-                  style: TextStyle(
-                      color: AppColors.muted, letterSpacing: 3, fontSize: 9)),
+              Text(
+                'MARCOS',
+                style: TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2,
+                  fontSize: 13,
+                ),
+              ),
+              Text(
+                'ZARAGOZA',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  letterSpacing: 3,
+                  fontSize: 9,
+                ),
+              ),
             ],
           ),
         ],

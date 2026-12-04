@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
-
-class Event {
-  final String title;
-  final TimeOfDay? time;
-  const Event(this.title, [this.time]);
-}
+import 'package:horariosmovil/services/local_backend.dart';
+import 'package:horariosmovil/theme/colors.dart';
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 class CalendarioScreen extends StatefulWidget {
-  const CalendarioScreen({Key? key}) : super(key: key);
+  const CalendarioScreen({Key? key, this.onSolicitudCreada}) : super(key: key);
+
+  final VoidCallback? onSolicitudCreada;
 
   @override
-  State<CalendarioScreen> createState() => _CalendarScreenState();
+  State<CalendarioScreen> createState() => _CalendarioScreenState();
 }
 
-class _CalendarScreenState extends State<CalendarioScreen> {
+class _CalendarioScreenState extends State<CalendarioScreen> {
   static const int _initialPage = 1200;
 
   static const List<String> _months = [
@@ -26,276 +24,151 @@ class _CalendarScreenState extends State<CalendarioScreen> {
   static const List<String> _weekdays = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
   final DateTime _today = _dateOnly(DateTime.now());
-
-  late final DateTime _baseMonth =
-      DateTime(_today.year, _today.month);
-
-  late final PageController _pageController =
-      PageController(initialPage: _initialPage);
+  late final DateTime _baseMonth = DateTime(_today.year, _today.month);
+  late final PageController _pageController = PageController(initialPage: _initialPage);
+  final TextEditingController _motivoController = TextEditingController();
 
   late DateTime _focusedMonth = _baseMonth;
-  late DateTime _selectedDay = _today;
-
-  final Map<DateTime, List<Event>> _events = {};
-
-  // Controlador del username
-  final TextEditingController _usernameController =
-      TextEditingController();
-
-  String _username = '';
-
-  DateTime _monthForPage(int page) =>
-      DateTime(_baseMonth.year, _baseMonth.month + (page - _initialPage));
-
-  List<Event> _eventsOf(DateTime day) =>
-      _events[_dateOnly(day)] ?? const [];
-
-  void _goToToday() {
-    setState(() {
-      _selectedDay = _today;
-    });
-
-    _pageController.animateToPage(
-      _initialPage,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  Future<void> _changeUsername() async {
-    _usernameController.text = _username;
-
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Nombre de usuario'),
-        content: TextField(
-          controller: _usernameController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.none,
-          decoration: const InputDecoration(
-            labelText: 'Username',
-            hintText: 'Introduce tu username',
-            prefixIcon: Icon(Icons.person),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final username = _usernameController.text.trim();
-
-              if (username.isEmpty) return;
-
-              Navigator.pop(ctx, username);
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    );
-
-    if (result != null) {
-      setState(() {
-        _username = result;
-      });
-    }
-  }
-
-  Future<void> _addEvent() async {
-    final controller = TextEditingController();
-    TimeOfDay? time;
-
-    final result = await showDialog<Event>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: Text(
-            'Nuevo evento · ${_selectedDay.day} '
-            '${_months[_selectedDay.month - 1]}',
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Título',
-                ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.access_time),
-                label: Text(
-                  time == null ? 'Añadir hora' : time!.format(ctx),
-                ),
-                onPressed: () async {
-                  final picked = await showTimePicker(
-                    context: ctx,
-                    initialTime: TimeOfDay.now(),
-                  );
-
-                  if (picked != null) {
-                    setLocal(() => time = picked);
-                  }
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final title = controller.text.trim();
-
-                if (title.isEmpty) return;
-
-                Navigator.pop(ctx, Event(title, time));
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    controller.dispose();
-
-    if (result != null) {
-      setState(() {
-        _events.putIfAbsent(
-          _dateOnly(_selectedDay),
-          () => [],
-        ).add(result);
-      });
-    }
-  }
-
-  void _deleteEvent(Event e) {
-    setState(() {
-      final key = _dateOnly(_selectedDay);
-
-      _events[key]?.remove(e);
-
-      if (_events[key]?.isEmpty ?? false) {
-        _events.remove(key);
-      }
-    });
-  }
+  final Set<DateTime> _selectedDays = {};
+  bool _mostrandoMotivo = false;
 
   @override
   void dispose() {
     _pageController.dispose();
-    _usernameController.dispose();
+    _motivoController.dispose();
     super.dispose();
+  }
+
+  DateTime _monthForPage(int page) =>
+      DateTime(_baseMonth.year, _baseMonth.month + (page - _initialPage));
+
+  void _toggleDay(DateTime day) {
+    final d = _dateOnly(day);
+    setState(() {
+      if (_selectedDays.contains(d)) {
+        _selectedDays.remove(d);
+      } else {
+        _selectedDays.add(d);
+      }
+    });
+  }
+
+  void _abrirMotivo() {
+    if (_selectedDays.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Selecciona al menos un día')),
+      );
+      return;
+    }
+    setState(() => _mostrandoMotivo = true);
+  }
+
+  void _enviarSolicitud() {
+    final motivo = _motivoController.text.trim();
+    final res = LocalBackend.instance.crearSolicitud(
+      fechas: _selectedDays.toList(),
+      motivo: motivo.isEmpty ? 'Sin motivo' : motivo,
+    );
+
+    _motivoController.clear();
+    setState(() {
+      _mostrandoMotivo = false;
+      if (res['ok'] == true) {
+        _selectedDays.clear();
+      }
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(res['message'].toString())),
+    );
+
+    if (res['ok'] == true) {
+      widget.onSolicitudCreada?.call();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final selectedEvents = _eventsOf(_selectedDay);
+    final sorted = _selectedDays.toList()..sort((a, b) => a.compareTo(b));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Calendario'),
-        actions: [
-          IconButton(
-            tooltip: 'Usuario',
-            icon: const Icon(Icons.person),
-            onPressed: _changeUsername,
+    return Column(
+      children: [
+        _buildHeader(),
+        _buildWeekdayRow(),
+        SizedBox(
+          height: 6 * 52.0,
+          child: PageView.builder(
+            controller: _pageController,
+            onPageChanged: (page) => setState(() => _focusedMonth = _monthForPage(page)),
+            itemBuilder: (_, page) => _buildMonthGrid(_monthForPage(page)),
           ),
-          IconButton(
-            tooltip: 'Hoy',
-            icon: const Icon(Icons.today),
-            onPressed: _goToToday,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_username.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  const Icon(Icons.account_circle),
-                  const SizedBox(width: 8),
-                  Text('Usuario: $_username'),
-                ],
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: sorted.isEmpty
+              ? const Center(child: Text('Elige días en el calendario'))
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  itemCount: sorted.length,
+                  itemBuilder: (_, i) {
+                    final d = sorted[i];
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.event_available, color: AppColors.blue),
+                      title: Text('${d.day}/${d.month}/${d.year}'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => _toggleDay(d),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        if (_mostrandoMotivo)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _motivoController,
+                  decoration: const InputDecoration(
+                    labelText: 'Motivo',
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: _enviarSolicitud,
+                    child: const Text('Enviar solicitud'),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: _abrirMotivo,
+                child: const Text('Crear solicitud'),
               ),
             ),
-          _buildHeader(),
-          _buildWeekdayRow(),
-          SizedBox(
-            height: 6 * 52.0,
-            child: PageView.builder(
-              controller: _pageController,
-              onPageChanged: (page) {
-                setState(() {
-                  _focusedMonth = _monthForPage(page);
-                });
-              },
-              itemBuilder: (_, page) =>
-                  _buildMonthGrid(_monthForPage(page)),
-            ),
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: selectedEvents.isEmpty
-                ? const Center(
-                    child: Text('Sin eventos para este día'),
-                  )
-                : ListView.builder(
-                    itemCount: selectedEvents.length,
-                    itemBuilder: (_, i) {
-                      final e = selectedEvents[i];
-
-                      return Dismissible(
-                        key: ObjectKey(e),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          color: Colors.red,
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 20),
-                          child: const Icon(
-                            Icons.delete,
-                            color: Colors.white,
-                          ),
-                        ),
-                        onDismissed: (_) => _deleteEvent(e),
-                        child: ListTile(
-                          leading: const Icon(Icons.event),
-                          title: Text(e.title),
-                          subtitle: e.time == null
-                              ? null
-                              : Text(e.time!.format(context)),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addEvent,
-        child: const Icon(Icons.add),
-      ),
+      ],
     );
   }
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -307,8 +180,8 @@ class _CalendarScreenState extends State<CalendarioScreen> {
             ),
           ),
           Text(
-            '${_months[_focusedMonth.month - 1]} '
-            '${_focusedMonth.year}',
+            '${_months[_focusedMonth.month - 1]} ${_focusedMonth.year}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right),
@@ -328,12 +201,7 @@ class _CalendarScreenState extends State<CalendarioScreen> {
           .map(
             (d) => Expanded(
               child: Center(
-                child: Text(
-                  d,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                child: Text(d, style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
           )
@@ -343,43 +211,30 @@ class _CalendarScreenState extends State<CalendarioScreen> {
 
   Widget _buildMonthGrid(DateTime month) {
     final scheme = Theme.of(context).colorScheme;
-
-    final leading =
-        DateTime(month.year, month.month, 1).weekday - 1;
-
-    final daysInMonth =
-        DateTime(month.year, month.month + 1, 0).day;
+    final leading = DateTime(month.year, month.month, 1).weekday - 1;
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
 
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
-      gridDelegate:
-          const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 7,
         mainAxisExtent: 52,
       ),
       itemCount: 42,
       itemBuilder: (_, index) {
         final dayNumber = index - leading + 1;
-
         if (dayNumber < 1 || dayNumber > daysInMonth) {
           return const SizedBox.shrink();
         }
 
-        final date =
-            DateTime(month.year, month.month, dayNumber);
-
-        final isSelected = date == _selectedDay;
+        final date = DateTime(month.year, month.month, dayNumber);
+        final isSelected = _selectedDays.contains(date);
         final isToday = date == _today;
-        final hasEvents = _eventsOf(date).isNotEmpty;
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () {
-            setState(() {
-              _selectedDay = date;
-            });
-          },
+          onTap: () => _toggleDay(date),
           child: Center(
             child: Container(
               width: 40,
@@ -388,39 +243,16 @@ class _CalendarScreenState extends State<CalendarioScreen> {
                 shape: BoxShape.circle,
                 color: isSelected ? scheme.primary : null,
                 border: isToday && !isSelected
-                    ? Border.all(
-                        color: scheme.primary,
-                        width: 1.5,
-                      )
+                    ? Border.all(color: scheme.primary, width: 1.5)
                     : null,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '$dayNumber',
-                    style: TextStyle(
-                      color: isSelected
-                          ? scheme.onPrimary
-                          : null,
-                      fontWeight:
-                          isToday ? FontWeight.bold : null,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Container(
-                    width: 5,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: hasEvents
-                          ? (isSelected
-                              ? scheme.onPrimary
-                              : scheme.primary)
-                          : Colors.transparent,
-                    ),
-                  ),
-                ],
+              alignment: Alignment.center,
+              child: Text(
+                '$dayNumber',
+                style: TextStyle(
+                  color: isSelected ? scheme.onPrimary : AppColors.navy,
+                  fontWeight: isSelected || isToday ? FontWeight.bold : null,
+                ),
               ),
             ),
           ),
