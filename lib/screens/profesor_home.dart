@@ -160,98 +160,60 @@ class _SolicitudTabState extends State<_SolicitudTab> {
     });
   }
 
+  Future<void> _mostrar(String titulo, String texto) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(titulo),
+        content: SingleChildScrollView(child: SelectableText(texto)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cerrar'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _crear() async {
-    debugPrint('BOTON ENVIAR SOLICITUD PULSADO');
+    if (_enviando) return;
+    FocusScope.of(context).unfocus();
 
-    if (_enviando) {
-      debugPrint('Ya hay una solicitud en proceso');
+    final motivo = _motivo.text.trim();
+    if (_fechasSeleccionadas.isEmpty || motivo.isEmpty) {
+      await _mostrar('Faltan datos', 'Añade al menos una fecha y un motivo.');
       return;
     }
 
-    if (_fechasSeleccionadas.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona al menos una fecha'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    if (_motivo.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Introduce el motivo de la solicitud'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      _enviando = true;
-    });
+    setState(() => _enviando = true);
 
     try {
-      debugPrint('Enviando solicitud...');
-      debugPrint('ID curso: $_idCurso');
-      debugPrint('Motivo: ${_motivo.text.trim()}');
-      debugPrint('Fechas: $_fechasSeleccionadas');
-
       final res = await ApiSolicitud.enviarSolicitud(
         _idCurso,
-        _fechasSeleccionadas,
-        _motivo.text.trim(),
-      );
-
-      debugPrint('Respuesta recibida: ${res.status}');
-      debugPrint('Mensaje: ${res.mensaje}');
+        List<DateTime>.of(_fechasSeleccionadas),
+        motivo,
+      ).timeout(const Duration(seconds: 15));
 
       if (!mounted) return;
 
       if (res.status) {
         _motivo.clear();
-
         setState(() {
           _fechasSeleccionadas.clear();
           _loadSolicitudes();
         });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Solicitud enviada correctamente'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              res.mensaje ?? 'El servidor ha rechazado la solicitud',
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
       }
-    } catch (e, stackTrace) {
-      debugPrint('ERROR AL ENVIAR: $e');
-      debugPrint('$stackTrace');
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error al enviar: $e'),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 6),
-        ),
+      await _mostrar(
+        res.status ? 'Solicitud enviada' : 'Rechazada por el servidor',
+        '${res.mensaje}',
       );
+    } catch (e, st) {
+      debugPrint('ERROR AL ENVIAR: $e\n$st');
+      if (mounted) await _mostrar('Error al enviar', '$e');
     } finally {
-      if (mounted) {
-        setState(() {
-          _enviando = false;
-        });
-      }
+      if (mounted) setState(() => _enviando = false);
     }
   }
 
@@ -360,23 +322,12 @@ class _SolicitudTabState extends State<_SolicitudTab> {
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: () {
-                      debugPrint('HE PULSADO ENVIAR SOLICITUD');
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('El botón funciona'),
-                          backgroundColor: Colors.blue,
-                        ),
-                      );
-
-                      _crear();
-                    },
+                    onPressed: _enviando ? null : _crear,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.blue,
                       foregroundColor: Colors.white,
                     ),
-                    child: const Text('Enviar solicitud'),
+                    child: Text(_enviando ? 'Enviando...' : 'Enviar solicitud'),
                   ),
                 ),
               ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:horariosmovil/services/api_solicitud.dart';
 import 'package:horariosmovil/theme/colors.dart';
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -41,6 +42,8 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
   late DateTime _focusedMonth = _baseMonth;
   final Set<DateTime> _selectedDays = {};
   bool _mostrandoMotivo = false;
+  bool _enviando = false;
+  final int _idCurso = 1;
 
   @override
   void dispose() {
@@ -73,10 +76,42 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
     setState(() => _mostrandoMotivo = true);
   }
 
-  void _enviarSolicitud() {
+  Future<void> _enviarSolicitud() async {
+    if (_enviando) return;
     final motivo = _motivoController.text.trim();
+    if (_selectedDays.isEmpty || motivo.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Selecciona días e indica un motivo')),
+      );
+      return;
+    }
 
-    _motivoController.clear();
+    setState(() => _enviando = true);
+    try {
+      final fechas = _selectedDays.toList()..sort();
+      final res = await ApiSolicitud.enviarSolicitud(_idCurso, fechas, motivo)
+          .timeout(const Duration(seconds: 15));
+      if (!mounted) return;
+      if (res.status) {
+        _motivoController.clear();
+        setState(() {
+          _selectedDays.clear();
+          _mostrandoMotivo = false;
+        });
+        widget.onSolicitudCreada?.call();
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.mensaje)),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al enviar: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
   }
 
   @override
@@ -138,8 +173,8 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: _enviarSolicitud,
-                    child: const Text('Enviar solicitud'),
+                    onPressed: _enviando ? null : _enviarSolicitud,
+                    child: Text(_enviando ? 'Enviando...' : 'Enviar solicitud'),
                   ),
                 ),
               ],

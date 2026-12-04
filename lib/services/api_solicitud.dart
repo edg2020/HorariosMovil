@@ -27,6 +27,7 @@ class ApiSolicitud {
 
       return response.solicitudes ?? [];
     } catch (e) {
+      print("Error obteniendo solicitudes: $e");
       return [];
     }
   }
@@ -49,6 +50,14 @@ class ApiSolicitud {
           "motivo": motivo,
         },
       );
+
+      if (res.statusCode != 200) {
+        throw Exception(
+          "El servidor respondió ${res.statusCode}"
+          "${res.statusCode == 404 ? ' (el curso $idCurso no existe)' : ''}"
+          "${res.body.isNotEmpty ? ': ${res.body}' : ''}",
+        );
+      }
 
       final dynamic decoded = jsonDecode(res.body);
 

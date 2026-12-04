@@ -15,7 +15,7 @@ class Solicitud {
   factory Solicitud.fromJson(Map<String, dynamic> json) {
     return Solicitud(
         id: json['id'],
-        fecha_solicitud: json['fecha_solicitud'],
+        fecha_solicitud: DateTime.parse(json['fecha_solicitud'] as String),
         fechas: (json['fechas'] as List)
             .map((fecha) => DateTime.parse(fecha))
             .toList(),
